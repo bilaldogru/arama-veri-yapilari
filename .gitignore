@@ -1,8 +1,10 @@
+# Derlenmiş programlar
 /arama
 /dogrula
-/deney_bin
-/grafik_bin
-/uygulama_bin
+/olcum
+/cizim
+/yazim_denetimi
+# İndirilen veri
 /veri/
 *.o
 .DS_Store

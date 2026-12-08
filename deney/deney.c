@@ -1,8 +1,8 @@
 /*
  * Deney sürücüsü.
  *
- *   ./deney          ana deney  -> sonuclar/ham.csv, sonuclar/ozet.csv
- *   ./deney kucuk    küçük n'lerde (8..4096) yalnız arama -> sonuclar/kucuk.csv
+ *   ./olcum          ana deney  -> sonuclar/ham.csv, sonuclar/ozet.csv
+ *   ./olcum kucuk    küçük n'lerde (4..65.536) yalnız arama -> sonuclar/kucuk.csv
  *
  * Ana deney:
  *  - n = 1.000, 5.000, 10.000, 50.000, 100.000, 500.000, 1.000.000;
@@ -25,9 +25,9 @@
 #include <string.h>
 #include <time.h>
 
-enum { DIZI, BST, AVL, HASH, YAPI_SAYISI };
+enum { DIZI, BST, AVL, OZET, YAPI_SAYISI };
 enum { Q = 100000, TEKRAR = 5 };
-static const char *const YAPI_ADI[] = {"Dizi", "BST", "AVL", "Hash"};
+static const char *const YAPI_ADI[] = {"Dizi", "BST", "AVL", "Özet"};
 static const char *const GIRDI_ADI[] = {"rastgele", "artan"};
 static const size_t BOYUT[] = {1000, 5000, 10000, 20000, 50000, 100000, 500000, 1000000};
 #define BOYUT_SAYISI (sizeof BOYUT / sizeof *BOYUT)
@@ -37,7 +37,7 @@ static void hata(const char *m) { fprintf(stderr, "%s\n", m); exit(EXIT_FAILURE)
 static void *ayir(size_t n, size_t b)
 {
     void *p = malloc(n * b);
-    if (!p) hata("Bellek ayrilamadi.");
+    if (!p) hata("Bellek ayrılamadı.");
     return p;
 }
 
@@ -121,9 +121,9 @@ static Olcum olc(int yapi, const uint32_t *girdi, const uint32_t *sirali, size_t
     Tablo t = {0};
     double t0 = simdi_ms();
     switch (yapi) {
-    case BST:  for (size_t i = 0; i < n; ++i) if (!bst_ekle(&kok, girdi[i])) hata("ekleme"); break;
-    case AVL:  for (size_t i = 0; i < n; ++i) if (!avl_ekle(&kok, girdi[i])) hata("ekleme"); break;
-    case HASH: for (size_t i = 0; i < n; ++i) if (!hash_ekle(&t, girdi[i])) hata("ekleme"); break;
+    case BST:  for (size_t i = 0; i < n; ++i) if (!bst_ekle(&kok, girdi[i])) hata("Ekleme başarısız (bellek yetersiz)."); break;
+    case AVL:  for (size_t i = 0; i < n; ++i) if (!avl_ekle(&kok, girdi[i])) hata("Ekleme başarısız (bellek yetersiz)."); break;
+    case OZET: for (size_t i = 0; i < n; ++i) if (!ozet_ekle(&t, girdi[i])) hata("Ekleme başarısız (bellek yetersiz)."); break;
     }
     o.ekleme_ms = simdi_ms() - t0;
 
@@ -133,7 +133,7 @@ static Olcum olc(int yapi, const uint32_t *girdi, const uint32_t *sirali, size_t
     case DIZI: for (size_t i = 0; i < qn; ++i) b += ikili_arama(sirali, n, q[i]); break;
     case BST:
     case AVL:  for (size_t i = 0; i < qn; ++i) b += agacta_ara(kok, q[i]); break;
-    case HASH: for (size_t i = 0; i < qn; ++i) b += hash_ara(&t, q[i]); break;
+    case OZET: for (size_t i = 0; i < qn; ++i) b += ozet_ara(&t, q[i]); break;
     }
     o.arama_ms = simdi_ms() - t0;
     o.bulunan = b;
@@ -144,12 +144,12 @@ static Olcum olc(int yapi, const uint32_t *girdi, const uint32_t *sirali, size_t
         o.yukseklik = agac_yuksekligi(kok);
         o.bellek = n * sizeof(Dugum);
     }
-    if (yapi == HASH) {
-        o.zincir = hash_en_uzun_zincir(&t);
+    if (yapi == OZET) {
+        o.zincir = ozet_en_uzun_zincir(&t);
         o.bellek = t.kapasite * sizeof(Halka *) + t.adet * sizeof(Halka);
     }
     agaci_bosalt(kok);
-    hash_bosalt(&t);
+    ozet_bosalt(&t);
     return o;
 }
 
@@ -166,7 +166,7 @@ static double medyan(double *v, int k) { qsort(v, (size_t)k, sizeof *v, kars_d);
 static void ana_deney(void)
 {
     FILE *ham = fopen("sonuclar/ham.csv", "w"), *ozet = fopen("sonuclar/ozet.csv", "w");
-    if (!ham || !ozet) hata("sonuclar/ klasoru acilamadi.");
+    if (!ham || !ozet) hata("sonuclar/ klasörü açılamadı.");
     fputs("yapi,girdi,n,tekrar,tohum,ekleme_ms,arama_ms,yukseklik,bulunan,bellek_bayt,en_uzun_zincir\n", ham);
     fputs("yapi,girdi,n,ekleme_med_ms,ekleme_min_ms,ekleme_max_ms,arama_med_ms,arama_min_ms,arama_max_ms,"
           "yukseklik,bellek_bayt,"
@@ -193,7 +193,7 @@ static void ana_deney(void)
                 for (int y = 0; y < YAPI_SAYISI; ++y) {
                     if (!calisir_mi(y, g, n)) continue;
                     Olcum o = olc(y, girdi, sirali, n, q, Q);
-                    if (o.bulunan != Q / 2) hata("Bulunan sayisi 50.000 degil!");
+                    if (o.bulunan != Q / 2) hata("Bulunan sayısı 50.000 değil!");
                     ek[g][y][r] = o.ekleme_ms;
                     ar[g][y][r] = o.arama_ms;
                     boy[g][y][r] = o.yukseklik;
@@ -203,12 +203,12 @@ static void ana_deney(void)
                     fprintf(ham, ",%.6f,", o.arama_ms);
                     if (y == BST || y == AVL) fprintf(ham, "%zu", o.yukseklik);
                     fprintf(ham, ",%zu,%zu,", o.bulunan, o.bellek);
-                    if (y == HASH) fprintf(ham, "%zu", o.zincir);
+                    if (y == OZET) fprintf(ham, "%zu", o.zincir);
                     fputc('\n', ham);
                     fflush(ham);
                 }
             }
-            fprintf(stderr, "  n=%zu tekrar %d/%d tamam\n", n, r + 1, TEKRAR);
+            fprintf(stderr, "  n=%zu tekrar %d/%d tamamlandı\n", n, r + 1, TEKRAR);
         }
 
         for (int g = 0; g < 2; ++g)
@@ -222,7 +222,15 @@ static void ana_deney(void)
                 else
                     fputs(",,,", ozet);
                 fprintf(ozet, "%.6f,%.6f,%.6f,", a_med, ar[g][y][0], ar[g][y][TEKRAR - 1]);
-                if (y == BST || y == AVL) fprintf(ozet, "%zu", boy[g][y][TEKRAR / 2]);
+                if (y == BST || y == AVL) {              /* yüksekliklerin medyanı */
+                    size_t h[TEKRAR];
+                    memcpy(h, boy[g][y], sizeof h);
+                    for (int i = 1; i < TEKRAR; ++i)         /* küçük dizi: araya ekleme sıralaması */
+                        for (int j = i; j > 0 && h[j - 1] > h[j]; --j) {
+                            size_t gc = h[j]; h[j] = h[j - 1]; h[j - 1] = gc;
+                        }
+                    fprintf(ozet, "%zu", h[TEKRAR / 2]);
+                }
                 fprintf(ozet, ",%zu,", bel[g][y]);
                 double e_ns = e_med * 1e6, a_ns = a_med * 1e6;
                 if (y != DIZI)
@@ -233,14 +241,14 @@ static void ana_deney(void)
             }
         free(sirali); free(karisik); free(q);
     }
-    if (fclose(ham) || fclose(ozet)) hata("CSV yazilamadi.");
+    if (fclose(ham) || fclose(ozet)) hata("CSV yazılamadı.");
 }
 
 /* Küçük n'lerde arama: özet tablosu hangi n'den sonra öne geçiyor? */
 static void kucuk_deney(void)
 {
     FILE *f = fopen("sonuclar/kucuk.csv", "w");
-    if (!f) hata("sonuclar/kucuk.csv acilamadi.");
+    if (!f) hata("sonuclar/kucuk.csv açılamadı.");
     fputs("yapi,n,arama_med_ms,ns_sorgu_basina\n", f);
     uint32_t *q = ayir(Q, sizeof *q);
     for (size_t n = 4; n <= 65536; n *= 2) {
@@ -262,13 +270,13 @@ static void kucuk_deney(void)
         free(s); free(k);
     }
     free(q);
-    if (fclose(f)) hata("CSV yazilamadi.");
+    if (fclose(f)) hata("CSV yazılamadı.");
 }
 
 int main(int argc, char **argv)
 {
     if (argc == 1) ana_deney();
     else if (argc == 2 && !strcmp(argv[1], "kucuk")) kucuk_deney();
-    else hata("Kullanim: ./deney [kucuk]");
+    else hata("Kullanım: ./olcum [kucuk]");
     return 0;
 }

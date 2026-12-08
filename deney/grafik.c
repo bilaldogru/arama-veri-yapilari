@@ -3,7 +3,7 @@
  * Eksenler logaritmiktir (her ana çizgi 10 kat). Noktalar 5 tekrarın
  * medyanı, dikey çubuklar en küçük-en büyük ölçüm aralığıdır.
  *
- *   ./grafik  -> sonuclar/{rastgele,artan}-{ekleme,arama}.svg,
+ *   ./cizim   -> sonuclar/{rastgele,artan}-{ekleme,arama}.svg,
  *               sonuclar/yukseklik.svg, sonuclar/kucuk-arama.svg
  */
 #include <math.h>
@@ -27,7 +27,8 @@ typedef struct {
 } Satir;
 
 static const char *RENK[] = {"#1f5fa8", "#c0392b", "#1e8449", "#7d3c98", "#7f8c8d", "#b9770e"};
-static const char *YAPI[] = {"Dizi", "BST", "AVL", "Hash"};
+static const char *YAPI[] = {"Dizi", "BST", "AVL", "Özet"};
+static const char *ETIKET[] = {"Sıralı dizi", "BST", "AVL", "Özet tablosu"};
 
 static void hata(const char *m) { fprintf(stderr, "%s\n", m); exit(EXIT_FAILURE); }
 
@@ -137,7 +138,7 @@ int main(void)
     size_t adet = 0;
     char satir[1024], *a[20];
     FILE *f = fopen("sonuclar/ozet.csv", "r");
-    if (!f || !fgets(satir, sizeof satir, f)) hata("sonuclar/ozet.csv okunamadi (once ./deney).");
+    if (!f || !fgets(satir, sizeof satir, f)) hata("sonuclar/ozet.csv okunamadı (önce ./olcum çalıştırın).");
     while (fgets(satir, sizeof satir, f) && adet < 128) {
         if (bol(satir, a, 20) < 10) continue;
         Satir *s = &v[adet++];
@@ -157,7 +158,7 @@ int main(void)
             int k = 0;
             for (int y = islem ? 0 : 1; y < 4; ++y) {
                 Seri *z = &s[k];
-                z->ad = YAPI[y]; z->renk = RENK[y];
+                z->ad = ETIKET[y]; z->renk = RENK[y];
                 for (size_t i = 0; i < adet; ++i) {
                     if (strcmp(v[i].yapi, YAPI[y]) || strcmp(v[i].girdi, girdiler[g])) continue;
                     double m = islem ? v[i].a_med : v[i].e_med;
@@ -207,7 +208,7 @@ int main(void)
     f = fopen("sonuclar/kucuk.csv", "r");
     if (f && fgets(satir, sizeof satir, f)) {
         Seri k[4] = {{0}};
-        for (int y = 0; y < 4; ++y) { k[y].ad = YAPI[y]; k[y].renk = RENK[y]; }
+        for (int y = 0; y < 4; ++y) { k[y].ad = ETIKET[y]; k[y].renk = RENK[y]; }
         while (fgets(satir, sizeof satir, f)) {
             if (bol(satir, a, 4) < 4) continue;
             for (int y = 0; y < 4; ++y)
@@ -221,6 +222,6 @@ int main(void)
         ciz("sonuclar/kucuk-arama.svg", "Küçük n: sorgu başına ortalama arama süresi (rastgele ekleme)",
             "Sorgu başına süre (ns)", k, 4);
     }
-    puts("SVG grafikler sonuclar/ klasorune yazildi.");
+    puts("SVG grafikler sonuclar/ klasörüne yazıldı.");
     return 0;
 }

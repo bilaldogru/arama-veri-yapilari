@@ -20,17 +20,17 @@
 
 #define ALTIN 2654435769u
 
-size_t hash_kova(const Tablo *t, uint32_t anahtar)
+size_t ozet_kova(const Tablo *t, uint32_t anahtar)
 {
     uint32_t karisik = anahtar * ALTIN;        /* uint32_t çarpımı mod 2^32 */
     return (size_t)(karisik >> (32u - t->us)); /* us >= 3 olduğundan kayma < 32 */
 }
 
-bool hash_ara(const Tablo *t, uint32_t anahtar)
+bool ozet_ara(const Tablo *t, uint32_t anahtar)
 {
     if (t->kapasite == 0)
         return false;
-    for (const Halka *p = t->kovalar[hash_kova(t, anahtar)]; p; p = p->sonraki)
+    for (const Halka *p = t->kovalar[ozet_kova(t, anahtar)]; p; p = p->sonraki)
         if (p->anahtar == anahtar)
             return true;
     return false;
@@ -53,7 +53,7 @@ static bool buyut(Tablo *t)
         Halka *p = t->kovalar[i];
         while (p) {
             Halka *sonraki = p->sonraki;   /* eski zincirdeki yerimizi koru */
-            size_t k = hash_kova(&gecici, p->anahtar);
+            size_t k = ozet_kova(&gecici, p->anahtar);
             p->sonraki = yeni[k];          /* yeni zincirin başına ekle */
             yeni[k] = p;
             p = sonraki;
@@ -64,9 +64,9 @@ static bool buyut(Tablo *t)
     return true;
 }
 
-bool hash_ekle(Tablo *t, uint32_t anahtar)
+bool ozet_ekle(Tablo *t, uint32_t anahtar)
 {
-    if (hash_ara(t, anahtar))
+    if (ozet_ara(t, anahtar))
         return true;
     /* Ekleme sonrası doluluk (adet+1)/kapasite > 3/4 olacaksa önce büyüt.
      * Tamsayı karşılaştırması: 4(adet+1) > 3 kapasite.
@@ -78,7 +78,7 @@ bool hash_ekle(Tablo *t, uint32_t anahtar)
     Halka *yeni = malloc(sizeof *yeni);
     if (!yeni)
         return false;
-    size_t k = hash_kova(t, anahtar);
+    size_t k = ozet_kova(t, anahtar);
     yeni->anahtar = anahtar;
     yeni->sonraki = t->kovalar[k];         /* zincir başına ekleme: O(1) */
     t->kovalar[k] = yeni;
@@ -86,7 +86,7 @@ bool hash_ekle(Tablo *t, uint32_t anahtar)
     return true;
 }
 
-size_t hash_en_uzun_zincir(const Tablo *t)
+size_t ozet_en_uzun_zincir(const Tablo *t)
 {
     size_t en = 0;
     for (size_t i = 0; i < t->kapasite; ++i) {
@@ -99,7 +99,7 @@ size_t hash_en_uzun_zincir(const Tablo *t)
     return en;
 }
 
-void hash_bosalt(Tablo *t)
+void ozet_bosalt(Tablo *t)
 {
     for (size_t i = 0; i < t->kapasite; ++i) {
         Halka *p = t->kovalar[i];

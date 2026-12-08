@@ -48,14 +48,14 @@ typedef struct {
     unsigned us;       /* kapasite = 2^us */
 } Tablo;
 
-#define HASH_ILK_KAPASITE 8u
+#define OZET_ILK_KAPASITE 8u
 
 /* Sıfırla başlatılmış tablo (Tablo t = {0};) doğrudan kullanılabilir.
  * Doluluk oranı adet/kapasite 0,75'i aşacaksa tablo önce iki katına çıkar. */
-bool hash_ekle(Tablo *t, uint32_t anahtar);
-bool hash_ara(const Tablo *t, uint32_t anahtar);
-size_t hash_kova(const Tablo *t, uint32_t anahtar);  /* test ve gösterim için */
-size_t hash_en_uzun_zincir(const Tablo *t);
-void hash_bosalt(Tablo *t);
+bool ozet_ekle(Tablo *t, uint32_t anahtar);
+bool ozet_ara(const Tablo *t, uint32_t anahtar);
+size_t ozet_kova(const Tablo *t, uint32_t anahtar);  /* test ve gösterim için */
+size_t ozet_en_uzun_zincir(const Tablo *t);
+void ozet_bosalt(Tablo *t);
 
 #endif

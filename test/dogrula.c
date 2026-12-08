@@ -30,7 +30,7 @@ static unsigned long long g_kontrol;
     do {                                                                         \
         ++g_kontrol;                                                             \
         if (!(kosul)) {                                                          \
-            fprintf(stderr, "HATA: tohum=%u yapi=%s anahtar=%lu satir=%d: %s\n", \
+            fprintf(stderr, "HATA: tohum=%u yapı=%s anahtar=%lu satır=%d: %s\n", \
                     g_tohum, g_yapi, (unsigned long)(anahtar), __LINE__, #kosul);\
             exit(EXIT_FAILURE);                                                  \
         }                                                                        \
@@ -114,10 +114,10 @@ static void kume_testi(unsigned tohum)
         g_yapi = "BST";  KONTROL(bst_ekle(&bst, k), k);
         g_yapi = "AVL";  KONTROL(avl_ekle(&avl, k), k);
         avl_denetle(avl, -1, (long long)UINT32_MAX + 1);   /* her eklemeden sonra */
-        g_yapi = "Hash"; KONTROL(hash_ekle(&tablo, k), k);
+        g_yapi = "Özet"; KONTROL(ozet_ekle(&tablo, k), k);
         KONTROL(4 * tablo.adet <= 3 * tablo.kapasite, k);  /* doluluk <= 0,75 */
     }
-    g_yapi = "Hash"; KONTROL(tablo.adet == farkli, farkli);
+    g_yapi = "Özet"; KONTROL(tablo.adet == farkli, farkli);
     g_yapi = "BST";  bst_denetle(bst, -1, (long long)UINT32_MAX + 1);
 
     /* sıralı dizi: kopyala, sırala, tekrarları at */
@@ -140,74 +140,74 @@ static void kume_testi(unsigned tohum)
             g_yapi = "Dizi"; KONTROL(ikili_arama(sirali, n, k) == beklenen, k);
             g_yapi = "BST";  KONTROL(agacta_ara(bst, k) == beklenen, k);
             g_yapi = "AVL";  KONTROL(agacta_ara(avl, k) == beklenen, k);
-            g_yapi = "Hash"; KONTROL(hash_ara(&tablo, k) == beklenen, k);
+            g_yapi = "Özet"; KONTROL(ozet_ara(&tablo, k) == beklenen, k);
             ++sorgu;
         }
     }
-    printf("  tohum %2u  %-6s eklenen=%4zu farkli=%4zu sorgu=%5zu  "
-           "yukseklik BST=%4zu AVL=%2zu  kapasite=%zu\n",
-           tohum, tur == 0 ? "genis" : tur == 1 ? "dar" : "artan", m, n, sorgu,
+    printf("  tohum %2u  %-6s eklenen=%4zu farklı=%4zu sorgu=%5zu  "
+           "yükseklik BST=%4zu AVL=%2zu  kapasite=%zu\n",
+           tohum, tur == 0 ? "geniş " : tur == 1 ? "dar   " : "artan ", m, n, sorgu,
            agac_yuksekligi(bst), agac_yuksekligi(avl), tablo.kapasite);
 
     for (size_t i = 0; i < m; ++i)
         tdelete(&eklenen[i], &ref, karsilastir);
     agaci_bosalt(bst);
     agaci_bosalt(avl);
-    hash_bosalt(&tablo);
+    ozet_bosalt(&tablo);
     free(eklenen);
     free(sirali);
 }
 
-static void hash_sinir_testi(void)
+static void ozet_sinir_testi(void)
 {
     g_tohum = 0;
-    g_yapi = "Hash";
+    g_yapi = "Özet";
     Tablo t = {0};
     /* İlk 6 ekleme: 6/8 = 0,75 -> büyüme OLMAMALI */
     for (uint32_t k = 1; k <= 6; ++k)
-        KONTROL(hash_ekle(&t, k), k);
+        KONTROL(ozet_ekle(&t, k), k);
     KONTROL(t.kapasite == 8 && t.adet == 6, t.kapasite);
     /* Tekrar eklenen anahtar adeti ve kapasiteyi değiştirmemeli */
-    KONTROL(hash_ekle(&t, 3) && t.adet == 6 && t.kapasite == 8, 3);
+    KONTROL(ozet_ekle(&t, 3) && t.adet == 6 && t.kapasite == 8, 3);
     /* 7. farklı anahtar: 7/8 > 0,75 -> 16'ya büyümeli */
-    KONTROL(hash_ekle(&t, 7), 7);
+    KONTROL(ozet_ekle(&t, 7), 7);
     KONTROL(t.kapasite == 16 && t.adet == 7, t.kapasite);
     for (uint32_t k = 1; k <= 7; ++k)
-        KONTROL(hash_ara(&t, k), k);
-    KONTROL(!hash_ara(&t, 8) && !hash_ara(&t, 0), 8);
-    hash_bosalt(&t);
+        KONTROL(ozet_ara(&t, k), k);
+    KONTROL(!ozet_ara(&t, 8) && !ozet_ara(&t, 0), 8);
+    ozet_bosalt(&t);
 
     /* Aynı kovaya düşen anahtarlar: 8 kovalı tabloda kovası 0 olan 6 anahtar
      * bul, ekle; zincir uzunluğu 6 olmalı ve hepsi bulunmalı. */
     Tablo bos = {0};
-    KONTROL(hash_ekle(&bos, 123456789u), 0);           /* kapasite 8 oldu */
+    KONTROL(ozet_ekle(&bos, 123456789u), 0);           /* kapasite 8 oldu */
     uint32_t ayni[6];
     size_t adet = 0;
     for (uint32_t k = 0; adet < 6; ++k)
-        if (hash_kova(&bos, k) == 0 && k != 123456789u)
+        if (ozet_kova(&bos, k) == 0 && k != 123456789u)
             ayni[adet++] = k;
-    hash_bosalt(&bos);
+    ozet_bosalt(&bos);
     for (size_t i = 0; i < 6; ++i)
-        KONTROL(hash_ekle(&t, ayni[i]), ayni[i]);
-    KONTROL(t.kapasite == 8 && hash_en_uzun_zincir(&t) == 6, t.kapasite);
+        KONTROL(ozet_ekle(&t, ayni[i]), ayni[i]);
+    KONTROL(t.kapasite == 8 && ozet_en_uzun_zincir(&t) == 6, t.kapasite);
     for (size_t i = 0; i < 6; ++i)
-        KONTROL(hash_ara(&t, ayni[i]), ayni[i]);
+        KONTROL(ozet_ara(&t, ayni[i]), ayni[i]);
     /* Büyüme sonrası (zincir dağılır) hepsi hâlâ bulunmalı */
-    KONTROL(hash_ekle(&t, 0xFFFFFFFFu) && t.kapasite == 16, 0xFFFFFFFFu);
+    KONTROL(ozet_ekle(&t, 0xFFFFFFFFu) && t.kapasite == 16, 0xFFFFFFFFu);
     for (size_t i = 0; i < 6; ++i)
-        KONTROL(hash_ara(&t, ayni[i]), ayni[i]);
-    hash_bosalt(&t);
+        KONTROL(ozet_ara(&t, ayni[i]), ayni[i]);
+    ozet_bosalt(&t);
 
     /* Büyük tablo: her ekleme sonrası doluluk <= 0,75, sonunda hepsi bulunur */
     for (uint32_t k = 0; k < 200000; ++k) {
-        KONTROL(hash_ekle(&t, k * 7919u), k);
+        KONTROL(ozet_ekle(&t, k * 7919u), k);
         KONTROL(4 * t.adet <= 3 * t.kapasite, k);
     }
     for (uint32_t k = 0; k < 200000; ++k)
-        KONTROL(hash_ara(&t, k * 7919u), k);
-    printf("  hash sinirlari: 0,75'te buyumuyor, asinca 2 kat; ayni kova ve "
-           "200.000 anahtar dogru (son kapasite %zu)\n", t.kapasite);
-    hash_bosalt(&t);
+        KONTROL(ozet_ara(&t, k * 7919u), k);
+    printf("  özet tablosu sınırları: 0,75'te büyümüyor, aşınca 2 kat; aynı kova ve "
+           "200.000 anahtar doğru (son kapasite %zu)\n", t.kapasite);
+    ozet_bosalt(&t);
 }
 
 static void bst_artan_testi(void)
@@ -225,19 +225,19 @@ static void bst_artan_testi(void)
     for (uint32_t k = 1; k <= 20000; ++k)
         KONTROL(avl_ekle(&avl, k), k);
     avl_denetle(avl, -1, (long long)UINT32_MAX + 1);
-    printf("  artan 20.000 anahtar: BST yuksekligi 20000, AVL yuksekligi %zu\n",
+    printf("  artan 20.000 anahtar: BST yüksekliği 20000, AVL yüksekliği %zu\n",
            agac_yuksekligi(avl));
     agaci_bosalt(avl);
 }
 
 int main(void)
 {
-    puts("1) 60 rastgele kume (tsearch referansi):");
+    puts("1) 60 rastgele küme (tsearch referansı):");
     for (unsigned tohum = 1; tohum <= 60; ++tohum)
         kume_testi(tohum);
-    puts("2) Sinir testleri:");
-    hash_sinir_testi();
+    puts("2) Sınır testleri:");
+    ozet_sinir_testi();
     bst_artan_testi();
-    printf("TUM TESTLER GECTI (%llu kontrol)\n", g_kontrol);
+    printf("TÜM TESTLER GEÇTİ (%llu kontrol)\n", g_kontrol);
     return 0;
 }
