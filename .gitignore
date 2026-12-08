@@ -1,1 +1,8 @@
 /arama
+/dogrula
+/deney_bin
+/grafik_bin
+/uygulama_bin
+/veri/
+*.o
+.DS_Store
